@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- ====================================================================
+	     PARENT
+	     Spring Boot's parent POM is a BOM (Bill of Materials). It picks
+	     compatible versions for every org.springframework.boot starter and
+	     for many common libraries (Flyway, Caffeine, Jackson, ...), so those
+	     dependencies below carry no <version> tag.
+	     ==================================================================== -->
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.1.0</version>
+		<relativePath/> <!-- lookup parent from repository -->
+	</parent>
+
+	<!-- ====================================================================
+	     PROJECT COORDINATES
+	     ==================================================================== -->
+	<groupId>dev.godsendjoseph</groupId>
+	<artifactId>qp_blog_api</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>qp_blog_api</name>
+	<description>Spring Boot monolith REST API template</description>
+
+	<!-- ====================================================================
+	     PROPERTIES
+	     Versions for libraries the Spring Boot BOM does NOT manage.
+	     Rule of thumb: Spring starters never need an entry here,
+	     third-party libraries do. Check mvnrepository.com for newer versions.
+	     ==================================================================== -->
+	<properties>
+		<java.version>21</java.version>
+
+		<!-- Code generation (also used in the compiler plugin below).
+		     lombok.version overrides the version managed by the Boot BOM. -->
+		<lombok.version>1.18.36</lombok.version>
+		<org.mapstruct.version>1.6.3</org.mapstruct.version>
+		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+
+		<!-- Auth: JWT library -->
+		<jjwt.version>0.13.0</jjwt.version>
+
+		<!-- Rate limiting: confirm the latest 8.x on mvnrepository.com -->
+		<bucket4j.version>8.16.0</bucket4j.version>
+
+		<!-- Storage: AWS SDK v2 (S3 client, used against Cloudflare R2) -->
+		<aws-sdk.version>2.29.50</aws-sdk.version>
+
+		<!-- Observability and dev tooling -->
+		<logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
+		<datafaker.version>2.4.2</datafaker.version>
+	</properties>
+
+	<!-- ====================================================================
+	     DEPENDENCIES
+	     Grouped by purpose. Each entry says what it is used for here.
+	     ==================================================================== -->
+	<dependencies>
+
+		<!-- ============================ WEB & API ============================ -->
+
+		<!-- Spring MVC + embedded Tomcat: @RestController, routing, JSON -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+
+		<!-- Bean Validation: @Valid, @NotBlank, @Email, @Size on request DTOs -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+
+		<!-- ========================= DATABASE & MIGRATIONS ========================= -->
+
+		<!-- Spring Data JPA + Hibernate: entities and repositories -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+
+		<!-- PostgreSQL JDBC driver (runtime only: your code never imports it) -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- Flyway: Spring Boot 4 needs this starter for the autoconfiguration
+		     that runs db/migration scripts on startup. Raw flyway-core is not enough. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+
+		<!-- Flyway's PostgreSQL module. Without it: "Unsupported Database: PostgreSQL".
+		     No version tag, the BOM keeps it in sync with the starter. -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
+		<!-- ========================= SECURITY & AUTH ========================= -->
+
+		<!-- Spring Security: filter chain, BCrypt, CORS, 401/403 handling -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+
+		<!-- JWT (jjwt) is split in three: api (what you code against),
+		     impl and jackson (runtime only, used internally to sign and parse tokens) -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>${jjwt.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- ============================== MESSAGING ============================== -->
+
+		<!-- Spring AMQP: RabbitMQ client (also works with LavinMQ).
+		     Producers use RabbitTemplate, consumers use @RabbitListener. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-amqp</artifactId>
+		</dependency>
+
+		<!-- ====================== CACHING & RATE LIMITING ====================== -->
+
+		<!-- Redis client (Lettuce) and connection factory -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+		</dependency>
+
+		<!-- Spring Cache abstraction: @Cacheable, @CacheEvict, @EnableCaching -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+
+		<!-- Caffeine: in-memory cache. RateLimitFilter keeps one bucket per IP in it,
+		     and it evicts idle IPs so memory stays bounded. Version comes from the BOM. -->
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
+
+		<!-- Bucket4j: token-bucket rate limiting (10/min on auth, 100/min elsewhere).
+		     The old com.github.vladimir-bukhtoyarov coordinates in tutorials are dead. -->
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j_jdk17-core</artifactId>
+			<version>${bucket4j.version}</version>
+		</dependency>
+
+		<!-- ================================ EMAIL ================================ -->
+
+		<!-- JavaMailSender for SMTP sending (MAILER_TYPE=smtp) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
+		<!-- Thymeleaf: renders the HTML email templates in resources/templates/email -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-thymeleaf</artifactId>
+		</dependency>
+
+		<!-- =============================== FILE STORAGE =============================== -->
+
+		<!-- AWS SDK v2 S3 client. Points at Cloudflare R2 today (S3-compatible),
+		     real AWS S3 later by changing the endpoint and region env vars. -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>${aws-sdk.version}</version>
+		</dependency>
+
+		<!-- ============================== OBSERVABILITY ============================== -->
+
+		<!-- Actuator: /actuator/health (database and Redis status) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- JSON log encoder, used by the prod profile in logback-spring.xml -->
+		<dependency>
+			<groupId>net.logstash.logback</groupId>
+			<artifactId>logstash-logback-encoder</artifactId>
+			<version>${logstash-logback-encoder.version}</version>
+		</dependency>
+
+		<!-- ======================= BOILERPLATE / CODE GENERATION ======================= -->
+		<!-- Both are annotation processors, configured in the build section below. -->
+
+		<!-- Lombok: generates getters, setters and constructors from annotations.
+		     Optional so it is not passed on to anything that depends on this project. -->
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<version>${lombok.version}</version>
+			<optional>true</optional>
+		</dependency>
+
+		<!-- MapStruct: generates entity-to-DTO mappers from @Mapper interfaces.
+		     Configured but not used yet (UserMapper is hand-written). -->
+		<dependency>
+			<groupId>org.mapstruct</groupId>
+			<artifactId>mapstruct</artifactId>
+			<version>${org.mapstruct.version}</version>
+		</dependency>
+
+		<!-- ================================ DEV TOOLING ================================ -->
+
+		<!-- DevTools: restarts the Spring context when compiled classes change.
+		     Left out of the packaged prod jar automatically. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-devtools</artifactId>
+			<scope>runtime</scope>
+			<optional>true</optional>
+		</dependency>
+
+		<!-- Fake data for POST /internal/seed (dev profile only).
+		     It is compiled into main code, so it also ships in the prod jar. -->
+		<dependency>
+			<groupId>net.datafaker</groupId>
+			<artifactId>datafaker</artifactId>
+			<version>${datafaker.version}</version>
+		</dependency>
+
+		<!-- =========================== UNUSED (safe to remove) =========================== -->
+		<!-- Leftovers from Spring Initializr. The app only talks to PostgreSQL.
+		     Remove both together if you want them gone. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-h2console</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- ================================== TESTING ================================== -->
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+	</dependencies>
+
+	<!-- ====================================================================
+	     BUILD
+	     Plugins run during the build. They are not libraries your code calls.
+	     You only touch this section when adding a new annotation processor.
+	     ==================================================================== -->
+	<build>
+		<plugins>
+
+			<!-- Spring Boot plugin: makes ./mvnw spring-boot:run work and repackages the
+			     build into an executable jar with embedded Tomcat. Lombok is excluded
+			     from the jar because it only does its work at compile time. -->
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+
+				<configuration>
+					<excludes>
+						<exclude>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+						</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+
+			<!-- Compiler plugin: runs annotation processors (code generators) while compiling.
+			     Setting annotationProcessorPaths switches off Maven's auto-detection, so EVERY
+			     processor you use must be listed here or it silently does not run. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<executions>
+
+					<!-- Main sources (src/main/java) -->
+					<execution>
+						<id>default-compile</id>
+						<phase>compile</phase>
+						<goals>
+							<goal>compile</goal>
+						</goals>
+						<configuration>
+							<annotationProcessorPaths>
+								<!-- Lombok: getters, setters, constructors -->
+								<path>
+									<groupId>org.projectlombok</groupId>
+									<artifactId>lombok</artifactId>
+									<version>${lombok.version}</version>
+								</path>
+								<!-- MapStruct: generates @Mapper implementations -->
+								<path>
+									<groupId>org.mapstruct</groupId>
+									<artifactId>mapstruct-processor</artifactId>
+									<version>${org.mapstruct.version}</version>
+								</path>
+								<!-- Lets Lombok and MapStruct cooperate. Only needed when both are used. -->
+								<path>
+									<groupId>org.projectlombok</groupId>
+									<artifactId>lombok-mapstruct-binding</artifactId>
+									<version>${lombok-mapstruct-binding.version}</version>
+								</path>
+							</annotationProcessorPaths>
+						</configuration>
+					</execution>
+
+					<!-- Test sources (src/test/java): main and test compile are separate steps,
+					     so Lombok has to be declared again here. -->
+					<execution>
+						<id>default-testCompile</id>
+						<phase>test-compile</phase>
+						<goals>
+							<goal>testCompile</goal>
+						</goals>
+						<configuration>
+							<annotationProcessorPaths>
+								<path>
+									<groupId>org.projectlombok</groupId>
+									<artifactId>lombok</artifactId>
+								</path>
+							</annotationProcessorPaths>
+						</configuration>
+					</execution>
+
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

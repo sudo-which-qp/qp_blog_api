@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Your OTP Code</title></head>
+<body style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;">
+<div style="max-width: 480px; margin: 0 auto; background: #fff; border-radius: 8px; padding: 32px;">
+    <h2 style="color: #333;">Your verification code</h2>
+    <p style="color: #555;">Hi <span th:text="${name}">there</span>,</p>
+    <p style="font-size: 32px; font-weight: bold; letter-spacing: 4px; text-align: center;" th:text="${otp}">123456</p>
+    <p style="color: #999; font-size: 13px;">Expires in <span th:text="${expiryMinutes}">10</span> minutes.</p>
+</div>
+</body>
+</html>

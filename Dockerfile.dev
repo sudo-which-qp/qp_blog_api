@@ -1,0 +1,15 @@
+FROM eclipse-temurin:21-jdk
+WORKDIR /app
+COPY pom.xml .
+COPY mvnw .
+COPY .mvn .mvn
+RUN chmod +x mvnw && ./mvnw dependency:go-offline || true
+COPY . .
+
+# Copy watch script outside /app so volume mount can't overwrite it
+COPY watch-compile.sh /tmp/watch-compile.sh
+RUN tr -d '\r' < /tmp/watch-compile.sh > /usr/local/bin/watch-compile.sh \
+    && chmod +x /usr/local/bin/watch-compile.sh \
+    && rm /tmp/watch-compile.sh
+
+EXPOSE 8080 5005

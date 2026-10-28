@@ -1,0 +1,34 @@
+<configuration>
+
+    <!-- Spring Boot's colour converter. %clr is not part of plain Logback,
+         so a custom logback-spring.xml has to register it. -->
+    <conversionRule conversionWord="clr" converterClass="org.springframework.boot.logging.logback.ColorConverter"/>
+
+    <!-- Our converter: prints the root cause instead of the full stack trace -->
+    <conversionRule conversionWord="rootcause" converterClass="dev.godsendjoseph.qp_blog_api.logging.RootCauseConverter"/>
+
+    <!-- DEV: readable, coloured, errors shortened to the root cause.
+         Set LOG_FULL_TRACE=true in .env to get full stack traces back. -->
+    <springProfile name="dev">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%clr(%d{HH:mm:ss}){faint} %clr(%-5level) %clr([%logger{36}]){cyan} - %msg%rootcause%n</pattern>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- PROD: JSON for log tools. Full stack traces are kept on purpose
+         (inside the stack_trace field) so Sentry, Betterstack or Datadog see everything. -->
+    <springProfile name="prod">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+</configuration>
