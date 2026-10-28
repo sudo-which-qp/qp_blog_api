@@ -24,7 +24,6 @@ public class SeederService {
             User user = new User();
             user.setName(faker.name().fullName());
             user.setEmail(faker.internet().emailAddress());
-            user.setPhone(faker.phoneNumber().cellPhone());
             user.setCreatedAt(LocalDateTime.now());
             user.setUpdatedAt(LocalDateTime.now());
             userRepository.save(user);

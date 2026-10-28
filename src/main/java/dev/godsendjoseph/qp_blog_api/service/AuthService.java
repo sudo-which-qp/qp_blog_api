@@ -1,5 +1,6 @@
 package dev.godsendjoseph.qp_blog_api.service;
 
+import dev.godsendjoseph.qp_blog_api.mapper.UserMapper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -40,7 +41,7 @@ public class AuthService {
         User user = new User();
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
@@ -53,7 +54,7 @@ public class AuthService {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid email or password");
         }
 
@@ -95,6 +96,10 @@ public class AuthService {
         refreshToken.setUpdatedAt(LocalDateTime.now());
         refreshTokenRepository.save(refreshToken);
 
-        return new AuthResponse(accessToken, refreshToken.getToken(), "Bearer");
+        return new AuthResponse(
+                accessToken,
+                refreshToken.getToken(),
+                refreshTokenExpirationMs / 1000,
+                new UserMapper().toResponse(user));
     }
 }

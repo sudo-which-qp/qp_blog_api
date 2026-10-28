@@ -46,7 +46,6 @@ public class UserServiceImpl implements UserService {
 
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPhone(request.getPhone());
         user.setUpdatedAt(LocalDateTime.now());
 
         User updated = userRepository.save(user);

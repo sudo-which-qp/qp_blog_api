@@ -1,5 +1,6 @@
 package dev.godsendjoseph.qp_blog_api.queue.consumer;
 
+import dev.godsendjoseph.qp_blog_api.config.ConditionalOnRabbit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -13,6 +14,7 @@ import static dev.godsendjoseph.qp_blog_api.config.RabbitMQConfig.EMAIL_QUEUE;
 @Component
 @Slf4j
 @RequiredArgsConstructor
+@ConditionalOnRabbit
 public class EmailQueueConsumer {
     private final EmailTemplateService templateService;
     private final EmailSender emailSender;

@@ -1,5 +1,6 @@
 package dev.godsendjoseph.qp_blog_api.controller;
 
+import dev.godsendjoseph.qp_blog_api.config.ConditionalOnCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +14,7 @@ import java.util.Map;
 @RequestMapping("/v1/internal/test-queue")
 @RequiredArgsConstructor
 @Profile("dev")
+@ConditionalOnCache
 public class TestQueueController {
 
     private final JobQueueProducer jobQueueProducer;

@@ -1,6 +1,8 @@
 package dev.godsendjoseph.qp_blog_api.controller;
 
+import dev.godsendjoseph.qp_blog_api.config.ConditionalOnStorage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +17,7 @@ import java.time.Duration;
 @RequestMapping("/v1/internal/storage")
 @RequiredArgsConstructor
 @Profile("dev")
+@ConditionalOnStorage
 public class StorageController {
     private final StorageService storageService;
 

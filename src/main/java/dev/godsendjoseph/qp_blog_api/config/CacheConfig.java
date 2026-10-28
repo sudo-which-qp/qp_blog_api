@@ -18,6 +18,7 @@ import java.time.Duration;
 
 @Configuration
 @EnableCaching
+@ConditionalOnCache
 public class CacheConfig {
 
     public static final String USERS_CACHE = "users";

@@ -2,8 +2,10 @@ package dev.godsendjoseph.qp_blog_api.mapper;
 
 import dev.godsendjoseph.qp_blog_api.dto.response.UserResponse;
 import dev.godsendjoseph.qp_blog_api.model.User;
+import org.mapstruct.Mapper;
 import org.springframework.stereotype.Component;
 
+@Mapper
 @Component
 public class UserMapper {
 
